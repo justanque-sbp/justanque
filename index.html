@@ -157,10 +157,11 @@ body{display:block;padding:0;background:var(--bg)}
 <section><div id="dAuto"><h2 id="sAuto">Mi auto</h2>
 <form id="fAuto" autocomplete="off">
 <div id="misAutos"></div>
-<label>Marca<input id="marca" required maxlength="40" placeholder="Ej: Toyota"></label>
-<label>Modelo<input id="modelo" required maxlength="60" placeholder="Ej: Yaris"></label>
-<label>Año<input id="anio" type="number" inputmode="numeric" min="1980" max="2027" required></label>
+<label>Marca<input id="marca" list="lmarcas" autocomplete="off" required maxlength="40" placeholder="Ej: Toyota"></label>
+<label>Modelo<input id="modelo" list="lmodelos" autocomplete="off" required maxlength="60" placeholder="Ej: Yaris"></label>
+<label>Año<input id="anio" list="lanios" type="number" inputmode="numeric" min="1980" max="2027" required></label>
 <label>Transmisión<select id="transmision" required><option value="">Selecciona</option><option>Manual</option><option>Automática</option><option>CVT</option><option>No sé</option></select></label>
+<p class="m" id="hintBase" role="status"></p>
 </form>
 <div id="ficha" hidden><p class="m" id="info"></p><div id="fuente"></div><button type="button" id="guardarAuto" class="s">☆ Guardar en mis autos</button>
 </div><button id="est" form="fAuto">Estimar datos del auto</button><p class="m" id="estado" role="status"></p></div></section>
@@ -211,6 +212,20 @@ function buscarBase(d){let mk=nz(d.marca);mk=(ALIAS[mk]||mk).replace(/ /g,'');
  if(antes.length){Y=antes[antes.length-1];anioOk=despues.length?true:(y-Y<=6)}else{Y=despues[0];anioOk=false}
  const f=c.filter(r=>r[6]===Y).sort((a,b)=>a[3]-b[3]),r=f[Math.floor((f.length-1)/2)];
  return{r,exacto:mejor>=80&&transOk&&anioOk,Y}}
+/* casillas de "Mi auto" conectadas con la base de datos de autos */
+const $m=document.getElementById('marca'),$o=document.getElementById('modelo');
+const MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
+function dl(id,vals){let d=document.getElementById(id);if(!d){d=document.createElement('datalist');d.id=id;document.body.appendChild(d)}d.replaceChildren(...vals.map(v=>{const o=document.createElement('option');o.value=String(v);return o}))}
+function filasMarca(){let mk=nz($m.value);mk=(ALIAS[mk]||mk).replace(/ /g,'');return PORMARCA.get(mk)||null}
+function filasModelo(fm){if(!fm||!$o.value.trim())return null;let mejor=0;const pts=new Map();fm.forEach(r=>{if(!pts.has(r[1]))pts.set(r[1],puntajeModelo($o.value,r[1]));mejor=Math.max(mejor,pts.get(r[1]))});return mejor<80?null:fm.filter(r=>pts.get(r[1])===mejor)}
+function refrescarBase(){const fm=filasMarca();
+ dl('lmodelos',fm?[...new Set(fm.map(r=>r[1]))].sort((a,b)=>a.localeCompare(b,'es')):[]);
+ const fo=filasModelo(fm);dl('lanios',fo?[...new Set(fo.map(r=>r[6]))].sort((a,b)=>b-a):[]);
+ let t='';if($m.value.trim()){if(!fm)t='Esa marca no está en la base de datos de Justanque.';else{
+  t=fm[0][0]+': '+new Set(fm.map(r=>r[1])).size+' modelos en la base.';
+  if(fo){const ys=fo.map(r=>r[6]),tr=new Set(fo.map(r=>r[4]));t=fo[0][1]+': años del modelo '+Math.min(...ys)+' a '+Math.max(...ys)+', '+(tr.has('M')&&tr.has('A')?'manual y automática':tr.has('M')?'solo manual':'solo automática')+'.'}}}
+ document.getElementById('hintBase').textContent=t}
+dl('lmarcas',MARCAS);['input','change'].forEach(e=>{$m.addEventListener(e,refrescarBase);$o.addEventListener(e,refrescarBase)});refrescarBase();
 let sample=null;const listo=window.claude?claude.use('sample').then(s=>sample=s):Promise.resolve();
 // autos guardados: cargan sus datos fijos sin volver a estimar
 let autos=load('autos',[]);if(!Array.isArray(autos))autos=[];
