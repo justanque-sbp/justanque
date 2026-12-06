@@ -362,7 +362,7 @@ function filas(v,foco){$('paradas').replaceChildren(...v.map((val,n)=>{
  if(v.length>2)boton('✕','Quitar',false,()=>{const x=dirs().map(e=>e.value);x.splice(n,1);limpiar();filas(x)},'x');
  fila.append(l,c);return fila}));
  if(foco){const[k,n]=foco;const q=document.querySelector(`[data-k="${k}${n}"]`);(q&&!q.disabled?q:$('dir'+n)).focus({preventScroll:true})}}
-$('mas').onclick=()=>{const x=dirs().map(e=>e.value);x.splice(x.length-1,0,'');limpiar();filas(x);$('dir'+(x.length-2)).focus()};
+$('mas').onclick=()=>{const x=dirs().map(e=>e.value);x.push('');limpiar();filas(x);$('dir'+(x.length-1)).focus()};
 filas(dirs().map(e=>e.value));
 const fmtKm=m=>(m/1000).toFixed(1).replace('.',',')+' km';
 let _leaf=null;
