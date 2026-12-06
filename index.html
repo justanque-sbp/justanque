@@ -350,7 +350,7 @@ pintarAutos();
 pintar();calcular();
 
 const dirs=()=>[...document.querySelectorAll('.dir')];
-function limpiar(){$('km').value='';$('mapa').replaceChildren();$('er').textContent='';calcular()}
+function limpiar(){$('km').value='';if(window._map){_map.remove();window._map=null}$('mapa').replaceChildren();$('er').textContent='';calcular()}
 // paradas reordenables: la primera es el origen y la última el destino
 function filas(v,foco){$('paradas').replaceChildren(...v.map((val,n)=>{
  const fila=document.createElement('div'),l=document.createElement('label'),c=document.createElement('div'),i=document.createElement('input');
@@ -364,10 +364,38 @@ function filas(v,foco){$('paradas').replaceChildren(...v.map((val,n)=>{
  if(foco){const[k,n]=foco;const q=document.querySelector(`[data-k="${k}${n}"]`);(q&&!q.disabled?q:$('dir'+n)).focus({preventScroll:true})}}
 $('mas').onclick=()=>{const x=dirs().map(e=>e.value);x.splice(x.length-1,0,'');limpiar();filas(x);$('dir'+(x.length-2)).focus()};
 filas(dirs().map(e=>e.value));
-$('ruta').onclick=()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean);if(t.length<2){$('er').textContent='Escribe al menos origen y destino';return}
- const q=new URLSearchParams({api:'1',travelmode:'driving',origin:t[0],destination:t[t.length-1]});if(t.length>2)q.set('waypoints',t.slice(1,-1).join('|'));
- const l=document.createElement('a');l.href='https://www.google.com/maps/dir/?'+q;l.target='_blank';l.rel='noopener';l.textContent='Abrir la ruta en Google Maps ↗';l.style.cssText='display:block;color:var(--a);font-weight:600;padding:8px 0';
- $('mapa').replaceChildren(l);$('er').textContent='Mira los km de la ruta en Google Maps y escríbelos en Distancia.';$('km').focus({preventScroll:true})};
+const fmtKm=m=>(m/1000).toFixed(1).replace('.',',')+' km';
+let _leaf=null;
+function cargarLeaflet(){if(window.L)return Promise.resolve();if(_leaf)return _leaf;
+ _leaf=new Promise((ok,mal)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
+ const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=()=>{_leaf=null;mal(new Error('leaflet'))};document.head.append(j)});return _leaf}
+async function geocodificar(t){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&accept-language=es&q='+encodeURIComponent(t));
+ if(!r.ok)throw new Error('geo');const d=await r.json();if(!d.length)throw new Error('No encontré la dirección: '+t);return{lat:+d[0].lat,lon:+d[0].lon}}
+function enlaceGoogle(t){const q=new URLSearchParams({api:'1',travelmode:'driving',origin:t[0],destination:t[t.length-1]});if(t.length>2)q.set('waypoints',t.slice(1,-1).join('|'));
+ const l=document.createElement('a');l.href='https://www.google.com/maps/dir/?'+q;l.target='_blank';l.rel='noopener';l.textContent='Abrir la ruta en Google Maps ↗';l.style.cssText='display:block;color:var(--a);font-weight:600;padding:8px 0';return l}
+$('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean);if(t.length<2){$('er').textContent='Escribe al menos origen y destino';return}
+ const btn=$('ruta');btn.disabled=true;$('er').textContent='Buscando la ruta…';$('mapa').replaceChildren();
+ try{
+  const pts=[];for(const d of t){pts.push(await geocodificar(d));if(d!==t[t.length-1])await new Promise(r=>setTimeout(r,1100))}
+  const rr=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon+','+p.lat).join(';')+'?overview=full&geometries=geojson&steps=true');
+  const dr=await rr.json();if(!rr.ok||!dr.routes||!dr.routes.length)throw new Error('No pude calcular una ruta entre esas direcciones');
+  const ruta=dr.routes[0];await cargarLeaflet();
+  if(window._map){_map.remove();window._map=null}
+  const cont=document.createElement('div');cont.style.cssText='height:280px;border-radius:12px;margin:8px 0;overflow:hidden;z-index:0';$('mapa').replaceChildren(cont);
+  const m=window._map=L.map(cont,{scrollWheelZoom:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  const lin=L.geoJSON(ruta.geometry,{style:{color:'#0F9F90',weight:5}}).addTo(m);
+  pts.forEach((p,n)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div style="background:#0A3F3A;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px sans-serif;border:2px solid #fff">'+(n+1)+'</div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(m));
+  m.fitBounds(lin.getBounds(),{padding:[20,20]});
+  const tr=[];ruta.legs.forEach(g=>g.steps.forEach(st=>{const nom=(st.name||'').trim();if(!nom||st.distance<1)return;const u=tr[tr.length-1];if(u&&u.n===nom)u.d+=st.distance;else tr.push({n:nom,d:st.distance})}));
+  const res=document.createElement('p');res.className='m';res.style.fontWeight='600';res.textContent='Recorrido: '+fmtKm(ruta.distance)+' · unos '+Math.max(1,Math.round(ruta.duration/60))+' min sin taco';
+  const ul=document.createElement('ol');ul.style.cssText='margin:6px 0;padding-left:22px;max-height:160px;overflow:auto;font-size:14px';
+  tr.forEach(x=>{const li=document.createElement('li');li.textContent=x.n+' · '+fmtKm(x.d);ul.append(li)});
+  $('mapa').append(res,ul,enlaceGoogle(t));
+  $('km').value=(Math.round(ruta.distance/100)/10).toString();calcular();
+  $('er').textContent='Distancia cargada desde el mapa. Puedes corregirla si quieres.';
+ }catch(e){$('mapa').replaceChildren(enlaceGoogle(t));$('er').textContent=(e&&e.message&&!/fetch|leaflet|geo$/i.test(e.message)?e.message+'. ':'No pude dibujar el mapa. ')+'Mira los km en Google Maps y escríbelos en Distancia.';}
+ finally{btn.disabled=false}};
 
 // mantiene el efecto visible aun con toques muy rápidos
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('press');setTimeout(()=>b.classList.remove('press'),140)},true);
