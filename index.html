@@ -214,7 +214,7 @@ function buscarBase(d){let mk=nz(d.marca);mk=(ALIAS[mk]||mk).replace(/ /g,'');
  return{r,exacto:mejor>=80&&transOk&&anioOk,Y}}
 /* casillas de "Mi auto" conectadas con la base de datos de autos */
 const $m=document.getElementById('marca'),$o=document.getElementById('modelo');
-const MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
+let MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
 function dl(id,vals){let d=document.getElementById(id);if(!d){d=document.createElement('datalist');d.id=id;document.body.appendChild(d)}d.replaceChildren(...vals.map(v=>{const o=document.createElement('option');o.value=String(v);return o}))}
 function filasMarca(){let mk=nz($m.value);mk=(ALIAS[mk]||mk).replace(/ /g,'');return PORMARCA.get(mk)||null}
 function filasModelo(fm){if(!fm||!$o.value.trim())return null;let mejor=0;const pts=new Map();fm.forEach(r=>{if(!pts.has(r[1]))pts.set(r[1],puntajeModelo($o.value,r[1]));mejor=Math.max(mejor,pts.get(r[1]))});return mejor<80?null:fm.filter(r=>pts.get(r[1])===mejor)}
@@ -226,6 +226,25 @@ function refrescarBase(){const fm=filasMarca();
   if(fo){const ys=fo.map(r=>r[6]),tr=new Set(fo.map(r=>r[4]));t=fo[0][1]+': años del modelo '+Math.min(...ys)+' a '+Math.max(...ys)+', '+(tr.has('M')&&tr.has('A')?'manual y automática':tr.has('M')?'solo manual':'solo automática')+'.'}}}
  document.getElementById('hintBase').textContent=t}
 dl('lmarcas',MARCAS);['input','change'].forEach(e=>{$m.addEventListener(e,refrescarBase);$o.addEventListener(e,refrescarBase)});refrescarBase();
+/* carga en vivo desde la planilla publicada (si falla, se usa la base incluida) */
+const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-Ie_m_jg4bOS9PnyCC_Yy5k3GZn1ElqyDvERjuq82KCe13mzddvY04avyGbBW5bx4d6-4qKOTwX1l/pub?gid=190092435&single=true&output=csv';
+function parseCSV(t){const R=[];let f='',r=[],q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
+async function cargarEnVivo(){try{
+const resp=await fetch(CSV_URL,{cache:'no-store'});if(!resp.ok)return;
+const rows=parseCSV(await resp.text()).slice(1);const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+const seen=new Set(),nb=[];
+for(const r of rows){const comb=r[5]==='Gasolina'?'G':r[5]==='Diésel'?'D':null;const tr=r[6]==='Manual'?'M':r[6]==='Automática'?'A':null;
+const ci=num(r[10]),ca=num(r[11]),an=parseInt(String(r[9]).replace(/\D/g,''),10),cil=num(r[4]);
+if(!comb||!tr||!(ci>0)||!(ca>0)||!r[0]||!r[1])continue;
+const k=[r[0],r[1],cil,tr,comb,an,ci,ca].join('|');if(seen.has(k))continue;seen.add(k);
+nb.push([r[0],r[1],r[2],isFinite(cil)?cil:0,tr,comb,isFinite(an)?an:0,ci,ca])}
+if(nb.length<1000)return;
+BASE.length=0;nb.forEach(x=>BASE.push(x));PORMARCA.clear();
+BASE.forEach(r=>{const k=nz(r[0]).replace(/ /g,'');(PORMARCA.get(k)||PORMARCA.set(k,[]).get(k)).push(r)});
+MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
+dl('lmarcas',MARCAS);refrescarBase();
+}catch(e){}}
+cargarEnVivo();
 let sample=null;const listo=window.claude?claude.use('sample').then(s=>sample=s):Promise.resolve();
 // autos guardados: cargan sus datos fijos sin volver a estimar
 let autos=load('autos',[]);if(!Array.isArray(autos))autos=[];
