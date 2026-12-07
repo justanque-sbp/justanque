@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><head><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%230F9F90%22/%3E%3Cg%20transform%3D%22translate%288%206%29%20scale%28.84%29%22%3E%3Crect%20x%3D%2212%22%20y%3D%2286%22%20width%3D%2252%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2219%22%20y%3D%2210%22%20width%3D%2238%22%20height%3D%2278%22%20rx%3D%229%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2226%22%20y%3D%2218%22%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%230F9F90%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2224%22%20width%3D%2214%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2232%22%20width%3D%2214%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M57%2042h11a6%206%200%200%201%206%206v20a6%206%200%200%200%2012%200V32l-9-9%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Justanque</title><style>
+<!DOCTYPE html><html lang="es"><head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0F9F90"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Justanque"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%230F9F90%22/%3E%3Cg%20transform%3D%22translate%288%206%29%20scale%28.84%29%22%3E%3Crect%20x%3D%2212%22%20y%3D%2286%22%20width%3D%2252%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2219%22%20y%3D%2210%22%20width%3D%2238%22%20height%3D%2278%22%20rx%3D%229%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2226%22%20y%3D%2218%22%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%230F9F90%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2224%22%20width%3D%2214%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2232%22%20width%3D%2214%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M57%2042h11a6%206%200%200%201%206%206v20a6%206%200%200%200%2012%200V32l-9-9%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Justanque</title><style>
 :root{--bg:#f2f5f4;--c:#fff;--t:#14201e;--m:#5d6f6b;--a:#0f766e;--l:#d9e2e0}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1514;--c:#172321;--t:#e8f1ef;--m:#94aaa5;--a:#2dd4bf;--l:#2a3b38}}
 *{box-sizing:border-box}.app{margin:0;background:var(--bg);color:var(--t);font:16px system-ui,-apple-system,sans-serif;padding:12px 14px 30px}
@@ -226,6 +226,7 @@ function refrescarBase(){const fm=filasMarca();
   if(fo){const ys=fo.map(r=>r[6]),tr=new Set(fo.map(r=>r[4]));t=fo[0][1]+': años del modelo '+Math.min(...ys)+' a '+Math.max(...ys)+', '+(tr.has('M')&&tr.has('A')?'manual y automática':tr.has('M')?'solo manual':'solo automática')+'.'}}}
  document.getElementById('hintBase').textContent=t}
 dl('lmarcas',MARCAS);['input','change'].forEach(e=>{$m.addEventListener(e,refrescarBase);$o.addEventListener(e,refrescarBase)});refrescarBase();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 /* carga en vivo desde la planilla publicada (si falla, se usa la base incluida) */
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-Ie_m_jg4bOS9PnyCC_Yy5k3GZn1ElqyDvERjuq82KCe13mzddvY04avyGbBW5bx4d6-4qKOTwX1l/pub?gid=190092435&single=true&output=csv';
 function parseCSV(t){const R=[];let f='',r=[],q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
@@ -369,32 +370,44 @@ let _leaf=null;
 function cargarLeaflet(){if(window.L)return Promise.resolve();if(_leaf)return _leaf;
  _leaf=new Promise((ok,mal)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
  const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=()=>{_leaf=null;mal(new Error('leaflet'))};document.head.append(j)});return _leaf}
-async function geocodificar(t){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&accept-language=es&q='+encodeURIComponent(t));
- if(!r.ok)throw new Error('geo');const d=await r.json();if(!d.length)throw new Error('No encontré la dirección: '+t);return{lat:+d[0].lat,lon:+d[0].lon}}
-function enlaceGoogle(t){const q=new URLSearchParams({api:'1',travelmode:'driving',origin:t[0],destination:t[t.length-1]});if(t.length>2)q.set('waypoints',t.slice(1,-1).join('|'));
- const l=document.createElement('a');l.href='https://www.google.com/maps/dir/?'+q;l.target='_blank';l.rel='noopener';l.textContent='Abrir la ruta en Google Maps ↗';l.style.cssText='display:block;color:var(--a);font-weight:600;padding:8px 0';return l}
+const esp=ms=>new Promise(r=>setTimeout(r,ms));
+async function geocodificar(t){
+ const intentos=[
+  async()=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&accept-language=es&q='+encodeURIComponent(t));const d=await r.json();return d.length?{lat:+d[0].lat,lon:+d[0].lon}:null},
+  async()=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&accept-language=es&q='+encodeURIComponent(t+', Región de Coquimbo'));const d=await r.json();return d.length?{lat:+d[0].lat,lon:+d[0].lon}:null},
+  async()=>{const r=await fetch('https://photon.komoot.io/api/?limit=5&lat=-29.95&lon=-71.3&q='+encodeURIComponent(t));const d=await r.json();const f=(d.features||[]).find(x=>x.properties&&x.properties.countrycode==='CL');return f?{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}:null}];
+ for(let i=0;i<intentos.length;i++){try{if(i)await esp(1100);const p=await intentos[i]();if(p)return p}catch(e){}}
+ return null}
+const icono=n=>L.divIcon({className:'',html:'<div style="background:#0A3F3A;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px sans-serif;border:2px solid #fff">'+n+'</div>',iconSize:[24,24],iconAnchor:[12,12]});
+function crearMapa(){if(window._map){_map.remove();window._map=null}
+ const cont=document.createElement('div');cont.style.cssText='height:300px;border-radius:12px;margin:8px 0;overflow:hidden;z-index:0;border:1px solid var(--bd,#d5dedc)';$('mapa').replaceChildren(cont);
+ const m=window._map=L.map(cont,{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);return m}
+async function trazar(m,pts){
+ const rr=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon+','+p.lat).join(';')+'?overview=full&geometries=geojson&steps=true');
+ const dr=await rr.json();if(!rr.ok||!dr.routes||!dr.routes.length)throw new Error('No pude calcular una ruta entre esos puntos.');
+ const ruta=dr.routes[0];const lin=L.geoJSON(ruta.geometry,{style:{color:'#0F9F90',weight:5}}).addTo(m);m.fitBounds(lin.getBounds(),{padding:[20,20]});
+ const tr=[];ruta.legs.forEach(g=>g.steps.forEach(st=>{const nom=(st.name||'').trim();if(!nom||st.distance<1)return;const u=tr[tr.length-1];if(u&&u.n===nom)u.d+=st.distance;else tr.push({n:nom,d:st.distance})}));
+ const res=document.createElement('p');res.className='m';res.style.fontWeight='600';res.textContent='Recorrido: '+fmtKm(ruta.distance)+' · unos '+Math.max(1,Math.round(ruta.duration/60))+' min sin taco';
+ const ul=document.createElement('ol');ul.style.cssText='margin:6px 0;padding-left:22px;max-height:160px;overflow:auto;font-size:14px';
+ tr.forEach(x=>{const li=document.createElement('li');li.textContent=x.n+' · '+fmtKm(x.d);ul.append(li)});
+ const ex=$('mapa').querySelector('.res');if(ex)ex.remove();const w=document.createElement('div');w.className='res';w.append(res,ul);$('mapa').append(w);
+ $('km').value=(Math.round(ruta.distance/100)/10).toString();calcular();
+ $('er').textContent='Distancia cargada desde el mapa. Puedes corregirla si quieres.'}
 $('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean);if(t.length<2){$('er').textContent='Escribe al menos origen y destino';return}
- const btn=$('ruta');btn.disabled=true;$('er').textContent='Buscando la ruta…';$('mapa').replaceChildren();
+ const btn=$('ruta');btn.disabled=true;$('er').textContent='Buscando las direcciones…';$('mapa').replaceChildren();
  try{
-  const pts=[];for(const d of t){pts.push(await geocodificar(d));if(d!==t[t.length-1])await new Promise(r=>setTimeout(r,1100))}
-  const rr=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon+','+p.lat).join(';')+'?overview=full&geometries=geojson&steps=true');
-  const dr=await rr.json();if(!rr.ok||!dr.routes||!dr.routes.length)throw new Error('No pude calcular una ruta entre esas direcciones');
-  const ruta=dr.routes[0];await cargarLeaflet();
-  if(window._map){_map.remove();window._map=null}
-  const cont=document.createElement('div');cont.style.cssText='height:280px;border-radius:12px;margin:8px 0;overflow:hidden;z-index:0';$('mapa').replaceChildren(cont);
-  const m=window._map=L.map(cont,{scrollWheelZoom:false});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
-  const lin=L.geoJSON(ruta.geometry,{style:{color:'#0F9F90',weight:5}}).addTo(m);
-  pts.forEach((p,n)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div style="background:#0A3F3A;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px sans-serif;border:2px solid #fff">'+(n+1)+'</div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(m));
-  m.fitBounds(lin.getBounds(),{padding:[20,20]});
-  const tr=[];ruta.legs.forEach(g=>g.steps.forEach(st=>{const nom=(st.name||'').trim();if(!nom||st.distance<1)return;const u=tr[tr.length-1];if(u&&u.n===nom)u.d+=st.distance;else tr.push({n:nom,d:st.distance})}));
-  const res=document.createElement('p');res.className='m';res.style.fontWeight='600';res.textContent='Recorrido: '+fmtKm(ruta.distance)+' · unos '+Math.max(1,Math.round(ruta.duration/60))+' min sin taco';
-  const ul=document.createElement('ol');ul.style.cssText='margin:6px 0;padding-left:22px;max-height:160px;overflow:auto;font-size:14px';
-  tr.forEach(x=>{const li=document.createElement('li');li.textContent=x.n+' · '+fmtKm(x.d);ul.append(li)});
-  $('mapa').append(res,ul,enlaceGoogle(t));
-  $('km').value=(Math.round(ruta.distance/100)/10).toString();calcular();
-  $('er').textContent='Distancia cargada desde el mapa. Puedes corregirla si quieres.';
- }catch(e){$('mapa').replaceChildren(enlaceGoogle(t));$('er').textContent=(e&&e.message&&!/fetch|leaflet|geo$/i.test(e.message)?e.message+'. ':'No pude dibujar el mapa. ')+'Mira los km en Google Maps y escríbelos en Distancia.';}
+  await cargarLeaflet();const m=crearMapa();m.setView([-29.95,-71.33],11);
+  const pts=[];for(let i=0;i<t.length;i++){if(i)await esp(1100);pts.push(await geocodificar(t[i]))}
+  const faltan=()=>pts.map((p,i)=>p?null:i).filter(i=>i!==null);
+  const marcar=(n)=>L.marker([pts[n].lat,pts[n].lon],{icon:icono(n+1)}).addTo(m);
+  pts.forEach((p,n)=>{if(p)marcar(n)});
+  const ok=pts.filter(Boolean);if(ok.length)m.fitBounds(L.latLngBounds(ok.map(p=>[p.lat,p.lon])).pad(0.3));
+  if(!faltan().length){$('er').textContent='Calculando la ruta…';await trazar(m,pts);return}
+  const aviso=()=>{const f=faltan();$('er').textContent='No encontré «'+t[f[0]]+'». Toca el mapa donde queda ese punto (marcado como '+(f[0]+1)+') y calculo la ruta.'};aviso();
+  m.on('click',async e=>{const f=faltan();if(!f.length)return;const n=f[0];pts[n]={lat:e.latlng.lat,lon:e.latlng.lng};marcar(n);
+   if(faltan().length){aviso();return}
+   $('er').textContent='Calculando la ruta…';try{await trazar(m,pts)}catch(x){$('er').textContent=x.message||'No pude calcular la ruta.'}})
+ }catch(e){$('er').textContent=(e&&e.message&&e.message.length>12&&!/fetch|leaflet/i.test(e.message)?e.message:'No pude cargar el mapa. Escribe la distancia a mano.')}
  finally{btn.disabled=false}};
 
 // mantiene el efecto visible aun con toques muy rápidos
