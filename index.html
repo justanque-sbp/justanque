@@ -186,7 +186,7 @@ html.sa #splash{display:flex}#splash.fuera{opacity:0;visibility:hidden}
 <p><span class="big" id="total">$0</span><br><span class="m" id="det"></span></p>
 <button id="add">Guardar viaje</button></section>
 
-<section><h2>Historial</h2><label id="lFiltro" hidden>Filtrar por auto<select id="filtro"></select></label><div class="m" id="res"></div>
+<section><h2>Historial</h2><label id="lFiltro" hidden>Filtrar por auto<select id="filtro"></select></label><div class="m" id="res"></div><div class="r" id="accHist"><button type="button" id="copiar" class="s" hidden>📋 Copiar historial</button><button type="button" id="compartir" class="s" hidden>↗ Compartir</button></div>
 <ul id="lista"></ul></section>
 <footer class="pie">Creado por <a href="https://smartbusinessperformance.github.io/" target="_blank" rel="noopener">Smart Business Performance</a></footer>
 </main></div><div id="toast" hidden></div></div>
@@ -319,13 +319,13 @@ function calcular(){
   $('total').textContent=clp(costo);$('det').textContent=`${num(km)} km · ${num(litros)} L a ${clp(auto.precio)}/L`;
   return{fecha:$('fecha').value||hoy(),km,litros,costo,auto:auto.nombre,ruta:[...document.querySelectorAll('.dir')].map(i=>i.value.trim()).filter(Boolean).map((x,n)=>`${n+1}. ${x}`).join(' → '),id:Date.now()};
 }
-let filtro='';
+let filtro='',visibles=[];
 function pintar(){
   $('sAuto').textContent=auto?`${auto.nombre} · ${auto.tipo} · ${clp(auto.precio)}/L`:'Mi auto';
   const autos=[...new Set(viajes.map(v=>v.auto).filter(Boolean))].sort();
   if(!autos.includes(filtro))filtro='';
   $('filtro').replaceChildren(new Option('Todos los autos',''),...autos.map(x=>new Option(x,x)));$('filtro').value=filtro;$('lFiltro').hidden=!autos.length;
-  const vis=viajes.filter(v=>!filtro||v.auto===filtro);
+  const vis=viajes.filter(v=>!filtro||v.auto===filtro);visibles=vis;$('copiar').hidden=!vis.length;$('compartir').hidden=!vis.length||!navigator.share;
   if(vis.length){const k=document.createElement('span'),t=document.createElement('b');k.textContent=`Gasto total · ${vis.length} viaje(s)`;t.textContent=clp(vis.reduce((a,v)=>a+v.costo,0));$('res').className='total-h';$('res').replaceChildren(k,t)}
   else{$('res').className='m';$('res').textContent='Aún no hay viajes guardados'}
   $('lista').replaceChildren(...[...vis].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id).map(v=>{
@@ -354,6 +354,29 @@ $('fAuto').onsubmit=async e=>{e.preventDefault();const d={marca:$('marca').value
  finally{$('est').disabled=false}};
 $('guardarAuto').onclick=()=>{if(!auto||autos.some(a=>clave(a)===clave(auto)))return;autos.push({...auto});save('autos',autos);ficha()};
 $('filtro').onchange=()=>{filtro=$('filtro').value;pintar()};
+// copiar o compartir el historial como mensaje (WhatsApp, etc.)
+const lt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:1});
+function textoHistorial(lista){
+ const vs=[...lista].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.id-b.id);
+ const autosV=[...new Set(vs.map(v=>v.auto).filter(Boolean))],unAuto=autosV.length===1;
+ const l=['⛽ *Justanque · Historial de viajes*'];
+ if(unAuto)l.push(`🚗 ${autosV[0]}`);
+ vs.forEach(v=>{l.push('',`📅 ${f(v.fecha)} · *${clp(v.costo)}*`);
+  if(v.ruta)l.push(`📍 ${v.ruta.split(' → ').map(x=>x.replace(/^\d+\. /,'')).join(' → ')}`);
+  l.push(`🛣️ ${num(v.km)} km · ${lt(v.litros)} L${!unAuto&&v.auto?` · ${v.auto}`:''}`)});
+ const tot=vs.reduce((a,v)=>a+v.costo,0),km=vs.reduce((a,v)=>a+v.km,0),lit=vs.reduce((a,v)=>a+v.litros,0);
+ l.push('','━━━━━━━━━━',`💰 *Total: ${clp(tot)}*`,`${vs.length} ${vs.length===1?'viaje':'viajes'} · ${num(km)} km · ${lt(lit)} L`,'','_Ni más, ni menos_');
+ return l.join('\n')}
+async function copiarTexto(t){
+ try{await navigator.clipboard.writeText(t);return true}catch{}
+ const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,t.length);
+ let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+const COPIADO='Historial copiado. Pégalo en WhatsApp o donde quieras.';
+$('copiar').onclick=async()=>{const b=$('copiar'),ok=await copiarTexto(textoHistorial(visibles));
+ if(ok){b.textContent='Copiado ✓';toast(COPIADO);setTimeout(()=>b.textContent='📋 Copiar historial',1800)}else toast('No se pudo copiar. Prueba con Compartir.')};
+$('compartir').onclick=async()=>{const t=textoHistorial(visibles);
+ try{await navigator.share({text:t})}catch(e){if(e&&e.name==='AbortError')return;toast(await copiarTexto(t)?COPIADO:'No se pudo compartir')}};
+
 ['km','vuelta','extra','fecha'].forEach(i=>$(i).oninput=calcular);
 $('add').onclick=()=>{const v=calcular();if(!v){if(!auto)$('dAuto').open=true;return}viajes.push(v);save('viajes',viajes);if(filtro&&filtro!==v.auto)filtro='';pintar();$('add').textContent='Guardado ✓';setTimeout(()=>$('add').textContent='Guardar viaje',1500)};
 auto=null; // la app siempre parte sin auto cargado
