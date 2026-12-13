@@ -14,3 +14,4 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.match(clave).then(m=>m||red.catch(()=>caches.match(u.origin+u.pathname.replace(/[^/]*$/,'index.html')).then(x=>x||caches.match(u.origin+u.pathname.replace(/[^/]*$/,''))))));return}
  // librerías externas (mapa): primero la copia guardada
  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(r,c))}return res})))});
+// rebuild 1797191839
