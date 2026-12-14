@@ -9,9 +9,8 @@ self.addEventListener('fetch',e=>{
  if(u.origin===location.origin){
   // la página y sus archivos: se abre al instante con la copia guardada y se actualiza en segundo plano
   const clave=u.pathname.endsWith('/')?u.origin+u.pathname:u.origin+u.pathname;
-  const red=fetch(r).then(res=>{if(res&&res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(clave,c))}return res});
+  const red=fetch(r).then(async res=>{if(res&&res.ok){const c=res.clone();const ch=await caches.open(V);if(r.mode==='navigate'){try{const v=await ch.match(clave);if(v){const [a,b]=await Promise.all([v.clone().text(),res.clone().text()]);if(a!==b){await ch.put(clave,c);const cl=await self.clients.matchAll();cl.forEach(x=>x.postMessage('nuevo'));return res}}}catch(e){}}await ch.put(clave,c)}return res});
   e.waitUntil(red.catch(()=>{}));
   e.respondWith(caches.match(clave).then(m=>m||red.catch(()=>caches.match(u.origin+u.pathname.replace(/[^/]*$/,'index.html')).then(x=>x||caches.match(u.origin+u.pathname.replace(/[^/]*$/,''))))));return}
  // librerías externas (mapa): primero la copia guardada
  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(r,c))}return res})))});
-// versión 3: historial copiable y sin zoom al escribir

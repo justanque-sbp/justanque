@@ -80,10 +80,6 @@ li small{display:block;color:var(--m);font-size:12px;overflow-wrap:anywhere}li>s
 .corr summary::after{width:6px;height:6px;opacity:.8}
 .orden{flex:none;width:26px;height:26px;border-radius:50%;background:var(--a);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700}
 .fila label{margin-top:10px;padding-left:32px}.ctr{display:flex;gap:6px;align-items:center;margin-top:4px}.ctr input{flex:1;min-width:0;margin:0}
-.sug{border:1px solid var(--l);border-radius:10px;background:var(--c,#fff);max-height:150px;overflow:auto;margin-top:4px;-webkit-overflow-scrolling:touch}
-.sug div{padding:12px 11px;color:var(--t);border-bottom:1px solid var(--l)}
-.sug div:last-child{border-bottom:0}
-.sug div:active{background:var(--a);color:var(--bg)}
 .ctr button.pin.fijo{background:var(--a);color:var(--bg);border-color:var(--a)}
 .ctr button.pin:not(.fijo){filter:grayscale(1);opacity:.6}
 .ctr button.mini{width:34px;flex:none;margin:0;padding:9px 0}.ctr button:disabled{opacity:.3;cursor:default}
@@ -235,7 +231,7 @@ function buscarBase(d){let mk=nz(d.marca);mk=(ALIAS[mk]||mk).replace(/ /g,'');
 /* casillas de "Mi auto" conectadas con la base de datos de autos */
 const $m=document.getElementById('marca'),$o=document.getElementById('modelo');
 let MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
-const DLV={};function dl(id,vals){DLV[id]=vals.map(String);if(window._sugAct)_sugAct()}
+function dl(){}
 function filasMarca(){let mk=nz($m.value);mk=(ALIAS[mk]||mk).replace(/ /g,'');return PORMARCA.get(mk)||null}
 function filasModelo(fm){if(!fm||!$o.value.trim())return null;let mejor=0;const pts=new Map();fm.forEach(r=>{if(!pts.has(r[1]))pts.set(r[1],puntajeModelo($o.value,r[1]));mejor=Math.max(mejor,pts.get(r[1]))});return mejor<80?null:fm.filter(r=>pts.get(r[1])===mejor)}
 function refrescarBase(){const fm=filasMarca();
@@ -246,7 +242,8 @@ function refrescarBase(){const fm=filasMarca();
   if(fo){const ys=fo.map(r=>r[6]),tr=new Set(fo.map(r=>r[4]));t=fo[0][1]+': años del modelo '+Math.min(...ys)+' a '+Math.max(...ys)+', '+(tr.has('M')&&tr.has('A')?'manual y automática':tr.has('M')?'solo manual':'solo automática')+'.'}}}
  document.getElementById('hintBase').textContent=t}
 dl('lmarcas',MARCAS);['input','change'].forEach(e=>{$m.addEventListener(e,refrescarBase);$o.addEventListener(e,refrescarBase)});refrescarBase();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nuevo'&&!sessionStorage.getItem('jq_rl')&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')){try{sessionStorage.setItem('jq_rl','1')}catch(x){}location.reload()}});
+window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 /* carga en vivo desde la planilla publicada (si falla, se usa la base incluida) */
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-Ie_m_jg4bOS9PnyCC_Yy5k3GZn1ElqyDvERjuq82KCe13mzddvY04avyGbBW5bx4d6-4qKOTwX1l/pub?gid=190092435&single=true&output=csv';
 function parseCSV(t){const R=[];let f='',r=[],q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
@@ -359,7 +356,7 @@ function pintar(){
     b.onclick=()=>{b.disabled=true;b.classList.add('hecho');li.classList.add('saliendo');setTimeout(()=>{viajes=viajes.filter(x=>x.id!==v.id);save('viajes',viajes);pintar()},260)};
     li.dataset.id=v.id;const acc=document.createElement('div');acc.className='acciones';acc.append(s.querySelector('.repetir'),b);s.append(acc);li.append(s);return li}));
 }
-$('fAuto').onsubmit=async e=>{e.preventDefault();const d={marca:$('marca').value.trim(),modelo:$('modelo').value.trim(),anio:+$('anio').value,transmision:$('transmision').value},comb=$('comb').value;
+$('fAuto').onsubmit=async e=>{e.preventDefault();window.corregirAuto&&window.corregirAuto();const d={marca:$('marca').value.trim(),modelo:$('modelo').value.trim(),anio:+$('anio').value,transmision:$('transmision').value},comb=$('comb').value;
  $('est').disabled=true;$('estado').textContent='Procesando…';
  try{if(esElec(comb)){const k=+$('rend').value;if(!(k>=2&&k<=20)){$('estado').textContent='Ingresa el rendimiento en km por kWh (entre 2 y 20).';return}
   auto={...d,nombre:`${d.marca} ${d.modelo} ${d.anio}`,version:'Auto eléctrico',confianza:'ingresada por ti',origen:'manual',tipo:comb,precio:PRECIOS[comb],ciudad:k,carretera:k};save('auto',auto);$('estado').textContent='';ficha();pintar();calcular();return}
@@ -450,23 +447,25 @@ $('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean
 
 
 
-// sugerencias propias (reemplazan la lista nativa de iOS, que tapaba el formulario)
-(function(){const sin=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
- const cfg=[['marca','lmarcas'],['modelo','lmodelos'],['anio','lanios']];let activo=null;
- function pintarSug(c){const inp=c.inp,q=sin(inp.value.trim()),v=DLV[c.lista]||[];
-  let r=q?v.filter(x=>sin(x).includes(q)).sort((a,b)=>(sin(b).startsWith(q)-sin(a).startsWith(q))):v.slice();
-  if(r.length===1&&sin(r[0])===q)r=[];r=r.slice(0,60);
-  c.box.replaceChildren(...r.map(x=>{const d=document.createElement('div');d.textContent=x;d.setAttribute('role','option');
-   d.addEventListener('pointerdown',e=>{e.preventDefault();inp.value=x;['input','change'].forEach(t=>inp.dispatchEvent(new Event(t,{bubbles:true})));c.box.hidden=true});return d}));
-  c.box.hidden=!r.length}
- const todos=cfg.map(([id,lista])=>{const inp=$(id),box=document.createElement('div');box.className='sug';box.hidden=true;box.setAttribute('role','listbox');inp.closest('label').after(box);
-  const c={inp,box,lista};
-  inp.addEventListener('focus',()=>{activo=c;pintarSug(c);setTimeout(()=>{try{inp.closest('label').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},120)});
-  inp.addEventListener('input',()=>pintarSug(c));
-  inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true;if(activo===c)activo=null},120));
-  inp.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')box.hidden=true});return c});
- window._sugAct=()=>{if(activo)pintarSug(activo)}})();
-
+// corrección automática del nombre (sin listas desplegables): si el usuario se equivoca al escribir, se reemplaza por el nombre oficial más parecido
+(function(){const sa=t=>nz(t).replace(/ /g,'');
+ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,k)=>k);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+ function mejorNombre(v,lista){const q=nz(v);if(!q||!lista.length)return null;
+  const ex=lista.find(x=>nz(x)===q);if(ex)return ex;
+  const pre=lista.filter(x=>nz(x).startsWith(q));if(pre.length===1&&q.length>=2)return pre[0];if(pre.length>1)return null;
+  const qq=sa(v);if(qq.length<3)return null;const tope=Math.max(1,Math.round(qq.length*0.25));
+  let md=99,gan=[];lista.forEach(x=>{const sx=sa(x),d=Math.min(lev(qq,sx),lev(qq,sx.slice(0,qq.length))+1);if(d<md){md=d;gan=[x]}else if(d===md)gan.push(x)});
+  if(md>tope)return null;if(gan.length===1)return gan[0];
+  const p=x=>nz(x).split(' ')[0];return gan.every(x=>p(x)===p(gan[0]))?gan[0].split(' ')[0]:null}
+ function aplicar(inp,lista,nombre){const v=inp.value.trim();if(!v)return false;const n=mejorNombre(v,lista);if(n&&n!==inp.value){const antes=inp.value;inp.value=n;refrescarBase();
+   const h=$('hintBase');if(nz(antes)!==nz(n)){h.textContent='Corregí «'+antes.trim()+'» a «'+n+'».'}return true}return false}
+ window.corregirAuto=()=>{const mk=$('marca'),mo=$('modelo');
+  if(!ALIAS[nz(mk.value)])aplicar(mk,MARCAS);
+  const fm=filasMarca();if(fm)aplicar(mo,[...new Set(fm.map(r=>r[1]))]);}
+ ['marca','modelo'].forEach(id=>$(id).addEventListener('blur',()=>window.corregirAuto()));
+ ['marca','modelo'].forEach(id=>{const e=$(id);e.setAttribute('autocorrect','off');e.setAttribute('autocapitalize','words');e.setAttribute('spellcheck','false')});
+})();
 // optimizar: el origen queda fijo y se busca el orden de las demás paradas con el menor recorrido total (menos km = menos gasto)
 $('opt').onclick=async()=>{const v=dirs().map(i=>i.value.trim());
  if(v.length<3||v.some(x=>!x)){$('er').textContent='Escribe al menos origen y dos paradas más para poder optimizar.';return}
