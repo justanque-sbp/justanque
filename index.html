@@ -476,4 +476,26 @@ $('opt').onclick=async()=>{const v=dirs().map(i=>i.value.trim());
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('press');setTimeout(()=>b.classList.remove('press'),140)},true);
 
 new MutationObserver(()=>{const e=$('estado'),t=e.textContent;e.dataset.s=t.startsWith('Procesando')?'carga':t.startsWith('Listo')?'ok':t?'error':''}).observe($('estado'),{childList:true});
-</script></body></html>
+</script><script>
+/* Registro de uso (SBP): la primera vez que un dispositivo abre esta app, anota una fila en la hoja
+   "Registro de uso de PWA" (Drive de generalsbp01). Guarda solo un código al azar del dispositivo,
+   el tipo de equipo y navegador y si es la app instalada; nada personal. Para marcar un dispositivo
+   como de Martín, abrir la app una vez con ?soy=martin al final de la dirección. */
+(function(APP){try{
+  var h=location.hostname; if(!/^https:$/.test(location.protocol)||h==='localhost'||h==='127.0.0.1')return;
+  var F='https://docs.google.com/forms/d/e/1FAIpQLSfEyktNSkoXJkIoK7v7T6WpL24lO2boyAT_OpV0ubbzUoBruw/formResponse';
+  var S=localStorage, K='sbp_uso_', id=S.getItem(K+'id');
+  if(!id){id=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/-/g,'').slice(0,10);S.setItem(K+'id',id)}
+  if(/[?&]soy=martin\b/.test(location.search)){S.setItem(K+'martin','1')}
+  var u=navigator.userAgent, so=/iPhone/.test(u)?'iPhone':/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Otro';
+  var nav=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung':/OPR\//.test(u)?'Opera':/Firefox|FxiOS/.test(u)?'Firefox':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'Otro';
+  var modo=(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))?'App instalada':'Navegador';
+  function enviar(ev,clave){ if(S.getItem(clave))return;
+    var d=new URLSearchParams({'entry.268546046':APP,'entry.1733514004':id,'entry.1655777896':ev,'entry.351379462':so+' · '+nav,'entry.1559652208':modo,'entry.692458272':h+location.pathname});
+    fetch(F,{method:'POST',mode:'no-cors',body:d}).then(function(){S.setItem(clave,new Date().toISOString())}).catch(function(){});
+  }
+  enviar('Primera vez',K+'enviado_'+APP);
+  if(S.getItem(K+'martin'))enviar('Es Martín',K+'martin_'+APP);
+}catch(e){}})('Justanque');
+</script>
+</body></html>
