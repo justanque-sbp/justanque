@@ -70,6 +70,10 @@ button:disabled{opacity:.7;cursor:wait}
 
 #estado:not(:empty){display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0 0;font-size:13px;color:var(--m);text-align:center}
 #estado[data-s=carga]::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .8s linear infinite}
+.sug{border:1px solid var(--l);border-radius:10px;background:var(--c,#fff);max-height:180px;overflow-y:auto;margin-top:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.sug div{padding:12px 11px;color:var(--t);border-bottom:1px solid var(--l);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sug div:last-child{border-bottom:0}
+.sug .mas{color:var(--m);font-size:13px}
 #er[data-c]{display:flex;align-items:center;gap:8px}
 #er[data-c]::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .9s linear infinite;opacity:.8}
 #er[data-c] span{background:linear-gradient(90deg,var(--m) 0%,var(--m) 35%,var(--a) 50%,var(--m) 65%,var(--m) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:brillo 1.8s ease-in-out infinite}
@@ -238,7 +242,7 @@ function buscarBase(d){let mk=nz(d.marca);mk=(ALIAS[mk]||mk).replace(/ /g,'');
 /* casillas de "Mi auto" conectadas con la base de datos de autos */
 const $m=document.getElementById('marca'),$o=document.getElementById('modelo');
 let MARCAS=[...new Map(BASE.map(r=>[nz(r[0]).replace(/ /g,''),r[0]])).values()].sort((a,b)=>a.localeCompare(b,'es'));
-function dl(){}
+const DLV={};function dl(id,vals){const n=[...new Set(vals.map(x=>String(x).trim()))],igual=DLV[id]&&DLV[id].length===n.length&&DLV[id].join('|')===n.join('|');DLV[id]=n;if(!igual&&window._sugAct)window._sugAct()}
 function filasMarca(){let mk=nz($m.value);mk=(ALIAS[mk]||mk).replace(/ /g,'');return PORMARCA.get(mk)||null}
 function filasModelo(fm){if(!fm||!$o.value.trim())return null;let mejor=0;const pts=new Map();fm.forEach(r=>{if(!pts.has(r[1]))pts.set(r[1],puntajeModelo($o.value,r[1]));mejor=Math.max(mejor,pts.get(r[1]))});return mejor<80?null:fm.filter(r=>pts.get(r[1])===mejor)}
 function refrescarBase(){const fm=filasMarca();
@@ -485,6 +489,26 @@ $('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean
   else if(er.dataset.c&&!er.querySelector('span')){delete er.dataset.c}}finally{pon=false}}).observe(er,{childList:true,characterData:true,subtree:true});
  const set=Object.getOwnPropertyDescriptor(Node.prototype,'textContent').set;
  Object.defineProperty(er,'textContent',{configurable:true,get(){return Object.getOwnPropertyDescriptor(Node.prototype,'textContent').get.call(er)},set(v){delete er.dataset.c;set.call(er,v)}})})();
+
+
+// lista de sugerencias liviana (propia, no la nativa de iOS): máx. 40 opciones, se filtra al escribir, se puede deslizar y solo se elige con un toque sin movimiento
+(function(){const sin=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),MAX=40;
+ const cfg=[['marca','lmarcas'],['modelo','lmodelos']];let activo=null,tm=null;
+ function pintarSug(c){const inp=c.inp,q=sin(inp.value.trim()),v=DLV[c.lista]||[];
+  let r=q?v.filter(x=>sin(x).includes(q)).sort((a,b)=>(sin(b).startsWith(q)-sin(a).startsWith(q))):v.slice();
+  if(r.length===1&&sin(r[0])===q)r=[];const total=r.length;r=r.slice(0,MAX);
+  const nodos=r.map(x=>{const d=document.createElement('div');d.textContent=x;d.setAttribute('role','option');d.dataset.v=x;return d});
+  if(total>MAX){const m=document.createElement('div');m.className='mas';m.textContent='Hay '+(total-MAX)+' más. Sigue escribiendo para filtrar.';nodos.push(m)}
+  c.box.replaceChildren(...nodos);c.box.hidden=!nodos.length}
+ cfg.forEach(([id,lista])=>{const inp=$(id),box=document.createElement('div');box.className='sug';box.hidden=true;box.setAttribute('role','listbox');inp.closest('label').after(box);
+  const c={inp,box,lista};
+  // se elige solo con un toque (click): deslizar la lista no elige nada
+  box.addEventListener('click',e=>{const d=e.target.closest('div[data-v]');if(!d)return;inp.value=d.dataset.v;['input','change'].forEach(t=>inp.dispatchEvent(new Event(t,{bubbles:true})));box.hidden=true;inp.blur()});
+  inp.addEventListener('focus',()=>{activo=c;clearTimeout(tm);pintarSug(c);setTimeout(()=>{try{inp.closest('label').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},150)});
+  let dt=null;inp.addEventListener('input',()=>{clearTimeout(dt);dt=setTimeout(()=>pintarSug(c),60)});
+  inp.addEventListener('blur',()=>{tm=setTimeout(()=>{box.hidden=true;if(activo===c)activo=null},300)});
+  inp.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')box.hidden=true})});
+ window._sugAct=()=>{if(activo)pintarSug(activo)}})();
 
 // optimizar: el origen queda fijo y se busca el orden de las demás paradas con el menor recorrido total (menos km = menos gasto)
 $('opt').onclick=async()=>{const v=dirs().map(i=>i.value.trim());
