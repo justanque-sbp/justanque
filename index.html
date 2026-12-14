@@ -70,10 +70,6 @@ button:disabled{opacity:.7;cursor:wait}
 
 #estado:not(:empty){display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0 0;font-size:13px;color:var(--m);text-align:center}
 #estado[data-s=carga]::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .8s linear infinite}
-.sug{border:1px solid var(--l);border-radius:10px;background:var(--c,#fff);max-height:180px;overflow-y:auto;margin-top:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-.sug div{padding:12px 11px;color:var(--t);border-bottom:1px solid var(--l);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.sug div:last-child{border-bottom:0}
-.sug .mas{color:var(--m);font-size:13px}
 #er[data-c]{display:flex;align-items:center;gap:8px}
 #er[data-c]::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .9s linear infinite;opacity:.8}
 #er[data-c] span{background:linear-gradient(90deg,var(--m) 0%,var(--m) 35%,var(--a) 50%,var(--m) 65%,var(--m) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:brillo 1.8s ease-in-out infinite}
@@ -491,31 +487,25 @@ $('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean
  Object.defineProperty(er,'textContent',{configurable:true,get(){return Object.getOwnPropertyDescriptor(Node.prototype,'textContent').get.call(er)},set(v){delete er.dataset.c;set.call(er,v)}})})();
 
 
-// lista de sugerencias liviana (propia, no la nativa de iOS): máx. 40 opciones, se filtra al escribir, se puede deslizar y solo se elige con un toque sin movimiento
+// lista nativa de iOS (datalist) pero liviana: se carga de a poco, solo cuando hay letras escritas, con un máximo de 15 opciones y 2 letras de margen de error
 (function(){const sin=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),MAX=15;
- const cfg=[['marca','lmarcas'],['modelo','lmodelos']];let activo=null,tm=null;
+ const cfg=[['marca','lmarcas'],['modelo','lmodelos']];
  function lv(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,k)=>k);for(let i=1;i<=m;i++){const c=[i];for(let k=1;k<=n;k++)c[k]=Math.min(p[k]+1,c[k-1]+1,p[k-1]+(a[i-1]===b[k-1]?0:1));p=c}return p[n]}
   // puntaje: 0 = contiene lo escrito; 1 y 2 = se parece con 1 o 2 letras de error (solo desde 3 letras escritas)
   function puntaje(q,x){const sx=sin(x).replace(/ /g,'');if(sx.includes(q.replace(/ /g,'')))return 0;if(q.length<3)return 9;const qq=q.replace(/ /g,'');
    let m=9;const ini=[0,...[...sx.matchAll(/ /g)].map(a=>a.index+1)];const ps=sin(x).split(' ');let off=0;
    const trozos=[sx.slice(0,qq.length),sx.slice(0,qq.length+1),sx.slice(0,Math.max(1,qq.length-1))];ps.forEach(w=>{const w2=w;trozos.push(w2.slice(0,qq.length),w2.slice(0,qq.length+1))});
    trozos.forEach(t=>{const d=lv(qq,t);if(d<m)m=d});return m<=2?m:9}
-  function pintarSug(c){const inp=c.inp,q=sin(inp.value.trim()),v=DLV[c.lista]||[];
-  if(!q){c.box.replaceChildren();c.box.hidden=true;return}
-  let r=v.map(x=>[x,puntaje(q,x)]).filter(a=>a[1]<9).sort((a,b)=>a[1]-b[1]||(sin(b[0]).startsWith(q)-sin(a[0]).startsWith(q))||a[0].localeCompare(b[0],'es')).map(a=>a[0]);
-  if(r.length===1&&sin(r[0])===q)r=[];const total=r.length;r=r.slice(0,MAX);
-  const nodos=r.map(x=>{const d=document.createElement('div');d.textContent=x;d.setAttribute('role','option');d.dataset.v=x;return d});
-  if(total>MAX){const m=document.createElement('div');m.className='mas';m.textContent='Hay '+(total-MAX)+' más. Sigue escribiendo para filtrar.';nodos.push(m)}
-  c.box.replaceChildren(...nodos);c.box.hidden=!nodos.length}
- cfg.forEach(([id,lista])=>{const inp=$(id),box=document.createElement('div');box.className='sug';box.hidden=true;box.setAttribute('role','listbox');inp.closest('label').after(box);
-  const c={inp,box,lista};
-  // se elige solo con un toque (click): deslizar la lista no elige nada
-  box.addEventListener('click',e=>{const d=e.target.closest('div[data-v]');if(!d)return;inp.value=d.dataset.v;['input','change'].forEach(t=>inp.dispatchEvent(new Event(t,{bubbles:true})));box.hidden=true;inp.blur()});
-  inp.addEventListener('focus',()=>{activo=c;clearTimeout(tm);pintarSug(c);setTimeout(()=>{try{inp.closest('label').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},150)});
-  let dt=null;inp.addEventListener('input',()=>{clearTimeout(dt);dt=setTimeout(()=>pintarSug(c),60)});
-  inp.addEventListener('blur',()=>{tm=setTimeout(()=>{box.hidden=true;if(activo===c)activo=null},300)});
-  inp.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')box.hidden=true})});
- window._sugAct=()=>{if(activo)pintarSug(activo)}})();
+  
+ function llenar(inp,lista){const dlst=document.getElementById('nat_'+inp.id),q=sin(inp.value.trim()),v=DLV[lista]||[];
+  if(!q){dlst.replaceChildren();return}
+  const r=v.map(x=>[x,puntaje(q,x)]).filter(a=>a[1]<9).sort((a,b)=>a[1]-b[1]||(sin(b[0]).startsWith(q)-sin(a[0]).startsWith(q))||a[0].localeCompare(b[0],'es')).slice(0,MAX).map(a=>a[0]);
+  if(r.length===1&&sin(r[0])===q){dlst.replaceChildren();return}
+  dlst.replaceChildren(...r.map(x=>{const o=document.createElement('option');o.value=x;return o}))}
+ cfg.forEach(([id,lista])=>{const inp=$(id),d=document.createElement('datalist');d.id='nat_'+id;document.body.appendChild(d);inp.setAttribute('list',d.id);
+  let dt=null;const act=()=>{clearTimeout(dt);dt=setTimeout(()=>llenar(inp,lista),60)};
+  inp.addEventListener('input',act);inp.addEventListener('focus',act)});
+ window._sugAct=()=>cfg.forEach(([id,l])=>{if(document.activeElement===$(id))llenar($(id),l)})})();
 
 // optimizar: el origen queda fijo y se busca el orden de las demás paradas con el menor recorrido total (menos km = menos gasto)
 $('opt').onclick=async()=>{const v=dirs().map(i=>i.value.trim());
