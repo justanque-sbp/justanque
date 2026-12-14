@@ -70,6 +70,13 @@ button:disabled{opacity:.7;cursor:wait}
 
 #estado:not(:empty){display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0 0;font-size:13px;color:var(--m);text-align:center}
 #estado[data-s=carga]::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .8s linear infinite}
+#er[data-c]{display:flex;align-items:center;gap:8px}
+#er[data-c]::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--a);border-top-color:transparent;animation:giro .9s linear infinite;opacity:.8}
+#er[data-c] span{background:linear-gradient(90deg,var(--m) 0%,var(--m) 35%,var(--a) 50%,var(--m) 65%,var(--m) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:brillo 1.8s ease-in-out infinite}
+#er[data-c] span::after{content:"...";display:inline-block;overflow:hidden;vertical-align:bottom;width:0;animation:pts 1.2s steps(4,end) infinite}
+@keyframes brillo{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes pts{to{width:1.1em}}
+@media (prefers-reduced-motion:reduce){#er[data-c]::before,#er[data-c] span,#er[data-c] span::after{animation:none}#er[data-c] span{-webkit-text-fill-color:currentColor;color:var(--m)}}
 #estado[data-s=ok]{color:var(--a)}
 #estado[data-s=error]{color:#d98a1f}
 @keyframes giro{to{transform:rotate(360deg)}}
@@ -470,6 +477,15 @@ $('ruta').onclick=async()=>{const t=dirs().map(i=>i.value.trim()).filter(Boolean
  ['marca','modelo'].forEach(id=>$(id).addEventListener('blur',()=>window.corregirAuto()));
  ['marca','modelo'].forEach(id=>{const e=$(id);e.setAttribute('autocorrect','off');e.setAttribute('autocapitalize','words');e.setAttribute('spellcheck','false')});
 })();
+
+// efecto de carga en los mensajes de búsqueda y cálculo de ruta
+(function(){const er=$('er');let pon=false;
+ new MutationObserver(()=>{if(pon)return;const t=er.textContent.trim(),c=/^(Buscando|Calculando|Cargando)/.test(t)&&!er.querySelector('span');
+  pon=true;try{if(c){const txt=t.replace(/[….]+$/,'');er.dataset.c='1';er.replaceChildren(Object.assign(document.createElement('span'),{textContent:txt}))}
+  else if(er.dataset.c&&!er.querySelector('span')){delete er.dataset.c}}finally{pon=false}}).observe(er,{childList:true,characterData:true,subtree:true});
+ const set=Object.getOwnPropertyDescriptor(Node.prototype,'textContent').set;
+ Object.defineProperty(er,'textContent',{configurable:true,get(){return Object.getOwnPropertyDescriptor(Node.prototype,'textContent').get.call(er)},set(v){delete er.dataset.c;set.call(er,v)}})})();
+
 // optimizar: el origen queda fijo y se busca el orden de las demás paradas con el menor recorrido total (menos km = menos gasto)
 $('opt').onclick=async()=>{const v=dirs().map(i=>i.value.trim());
  if(v.length<3||v.some(x=>!x)){$('er').textContent='Escribe al menos origen y dos paradas más para poder optimizar.';return}
